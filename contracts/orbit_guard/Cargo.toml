@@ -1,0 +1,15 @@
+[package]
+name = "orbit_guard"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "On-chain spending-policy vault and x402 payment guardrail for autonomous AI agents on Stellar Soroban"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+soroban-sdk = "30.1.0"
+
+[dev-dependencies]
+soroban-sdk = { version = "30.1.0", features = ["testutils"] }

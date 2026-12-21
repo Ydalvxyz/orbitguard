@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrbitGuard — Stellar Soroban AI Agent Spending Vault & x402 Guardrail</title>
+  <style>
+    :root { --bg: #0b0f17; --card: #121926; --border: #233047; --text: #e6edf7; --muted: #8fa3bf; --accent: #38bdf8; --green: #22c55e; --amber: #f59e0b; --red: #ef4444; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 18px; }
+    h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: rgba(34,197,94,0.12); color: var(--green); border: 1px solid rgba(34,197,94,0.35); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .val { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; word-break: break-all; color: var(--accent); }
+    .section { margin-bottom: 22px; }
+    .section h2 { font-size: 1.1rem; margin: 0 0 12px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    button { cursor: pointer; border: 1px solid var(--border); background: #1a2436; color: var(--text); padding: 9px 14px; border-radius: 8px; font-weight: 600; font-size: 0.88rem; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #0ea5e9; }
+    pre { background: #080c12; border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 0.82rem; color: #cbd5e1; margin: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .pill { padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .pill.ok { background: rgba(34,197,94,0.14); color: var(--green); }
+    .pill.aprv { background: rgba(245,158,11,0.16); color: var(--amber); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>OrbitGuard</h1>
+        <div class="sub">On-Chain Spending-Policy Vault &amp; x402 Payment Guardrail for Autonomous AI Agents on Stellar Soroban</div>
+      </div>
+      <div class="badge" id="statusBadge">Loading Stellar Testnet...</div>
+    </header>
+
+    <div class="grid">
+      <div class="card"><div class="label">Vault Balance (XLM SAC)</div><div class="val" id="balance">—</div></div>
+      <div class="card"><div class="label">Per-Tx Agent Cap</div><div class="val" id="perTx">—</div></div>
+      <div class="card"><div class="label">24h Window Spent / Limit</div><div class="val" id="windowSpend">—</div></div>
+      <div class="card"><div class="label">On-Chain Receipts / Escalations</div><div class="val" id="counts">—</div></div>
+    </div>
+
+    <div class="card section">
+      <h2>Live Soroban Contract Telemetry</h2>
+      <div id="contractMeta" class="mono">Fetching from https://soroban-testnet.stellar.org ...</div>
+    </div>
+
+    <div class="card section">
+      <h2>Interactive x402 Payment Verification Demo (Live Stellar Testnet)</h2>
+      <div class="btn-row">
+        <button onclick="callX402(false)">1. Call /api/v1/market-intel (No Payment → HTTP 402)</button>
+        <button class="primary" onclick="callX402(true)">2. Retry with Verified On-Chain Receipt #1 (→ HTTP 200)</button>
+        <button onclick="loadVault()">Refresh Live Contract State</button>
+      </div>
+      <pre id="x402Out">Click a button above to test the live HTTP 402 challenge &amp; Soroban on-chain receipt verification.</pre>
+    </div>
+
+    <div class="card section">
+      <h2>Verified On-Chain Payment Receipts</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Amount</th><th>Recipient</th><th>Memo Hash (x402)</th><th>Path</th></tr></thead>
+        <tbody id="receiptsBody"><tr><td colspan="5">Loading...</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card section">
+      <h2>Human-in-the-Loop Escalations (Over-Limit Requests)</h2>
+      <table>
+        <thead><tr><th>Req ID</th><th>Amount</th><th>Recipient</th><th>Status</th></tr></thead>
+        <tbody id="approvalsBody"><tr><td colspan="4">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let verifiedMemo1 = "";
+    const toXlm = (s) => (Number(s) / 1e7).toFixed(2) + " XLM";
+
+    async function loadVault() {
+      const res = await fetch("/api/vault");
+      const d = await res.json();
+      verifiedMemo1 = d.deployment?.verifiedMemoHashes?.receipt1_agentPay || "";
+      document.getElementById("statusBadge").textContent = d.policy?.frozen ? "FROZEN (Kill-Switch Active)" : "LIVE ON STELLAR TESTNET";
+      document.getElementById("balance").textContent = Number(d.balanceXlm).toFixed(2) + " XLM";
+      document.getElementById("perTx").textContent = toXlm(d.policy.per_tx_limit);
+      document.getElementById("windowSpend").textContent = toXlm(d.spendWindow.spent_in_window) + " / " + toXlm(d.policy.window_limit);
+      document.getElementById("counts").textContent = d.counts.receipts + " / " + d.counts.approvals;
+      document.getElementById("contractMeta").innerHTML =
+        'Contract: <a target="_blank" href="https://stellar.expert/explorer/testnet/contract/' + d.contractId + '">' + d.contractId + '</a><br>' +
+        'Owner: ' + d.policy.owner + '<br>' +
+        'Agent: ' + d.policy.agent + '<br>' +
+        'Allowlist Enabled: ' + d.policy.allowlist_enabled + ' | Frozen: ' + d.policy.frozen;
+
+      document.getElementById("receiptsBody").innerHTML = (d.receipts || []).map(r =>
+        '<tr><td>#' + r.id + '</td><td>' + toXlm(r.amount) + '</td><td class="mono">' + r.recipient.slice(0,12) + '…</td><td class="mono">' + r.memo_hash.slice(0,20) + '…</td><td>' +
+        (r.via_approval ? '<span class="pill aprv">Owner Approved</span>' : '<span class="pill ok">Autonomous Agent</span>') + '</td></tr>'
+      ).join("");
+
+      document.getElementById("approvalsBody").innerHTML = (d.approvals || []).map(a =>
+        '<tr><td>#' + a.id + '</td><td>' + toXlm(a.amount) + '</td><td class="mono">' + a.recipient.slice(0,12) + '…</td><td><span class="pill aprv">' + JSON.stringify(a.status) + '</span></td></tr>'
+      ).join("");
+    }
+
+    async function callX402(withReceipt) {
+      const headers = withReceipt ? { "X-Payment-Memo": verifiedMemo1 } : {};
+      const res = await fetch("/api/v1/market-intel", { headers });
+      const body = await res.json();
+      document.getElementById("x402Out").textContent = "HTTP " + res.status + "\n" + JSON.stringify(body, null, 2);
+    }
+
+    loadVault();
+  </script>
+</body>
+</html>

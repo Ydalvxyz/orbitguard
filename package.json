@@ -1,0 +1,17 @@
+{
+  "name": "orbitguard-stellar",
+  "version": "0.1.0",
+  "description": "On-chain spending-policy vault and x402 payment guardrail for autonomous AI agents on Stellar Soroban",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server/index.mjs",
+    "verify:testnet": "node scripts/verify-testnet.mjs",
+    "test": "node scripts/verify-testnet.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^14.0.0",
+    "cors": "^2.8.5",
+    "express": "^5.0.0"
+  }
+}
